@@ -1,16 +1,20 @@
 import random
-import pyxel
+import Pyxel
+
 
 class Chef:
     """ A first version of the Chef class for the final project. It just
     contains properties and setters. It may or not have a dish """
-    def __init__(self, x: int, y: int):
+    def __init__(self, x: int, y: int, image: tuple = (0, 0, 0, 16, 16)):
         """ Init method of the class
         :param x: the x of the chef
         :param y: the y of the chef
         """
         self.x = x
         self.y = y
+        self.image = image
+
+
         # The initial sprite will be always the same, so no parameter is needed
         # In Pyxel the image is a tuple with the coordinates of the image in
         # the image bank.
@@ -18,24 +22,11 @@ class Chef:
         # vertical_size)
         # It would be a good idea to make the sprite read-only, we will see how
         # to do it in next lectures
-        self.image = (0, 0, 0, 16, 16)
         value = random.randint(0, 1)
         if value == 1:
             self.has_dish = True
         else:
             self.has_dish = False
-
-    def move(self, direction: str, board_width: int, board_height: int):
-        direction = direction.lower()
-        
-        if direction == "right" and self.x + self.image[3] < board_width:
-            self.x += 1
-        elif direction == "left" and self.x > 0:
-            self.x -= 1
-        elif direction == "up" and self.y > 0:
-            self.y -= 1
-        elif direction == "down" and self.y + self.image [4] < board_height:
-            self.y += 1
 
     @property
     def x(self) -> int:
@@ -86,4 +77,48 @@ class Chef:
             raise TypeError("The has_dish attribute must be bool")
         else:
             self.__has_dish = dish
-#Aqui el chef
+
+    def move(self, direction: str, board_x_size: int, board_y_size: int):
+        """
+        This is an example of how to move the chef horizontally. No obstacles
+        in the board are considered.
+        :param direction: a string which can be 'left' or 'right'
+        :param board_x_size: the horizontal size of the board, to check the
+         limits
+        """
+        #For the exercise 2 we have to set the new movements up and down. Also, we have to set the errors of the 
+        # non valid values 
+        DIRECTIONS = ("left", "right", "up", "down")
+        # Checking the type and value of the parameters
+        if not isinstance(direction, str):
+            raise TypeError("The direction must be a string")
+        elif not isinstance(board_x_size, int):
+            raise TypeError("The board_x_size must be an integer")
+        elif board_x_size < 1:
+            raise ValueError("The board_x_size must be a positive integer")
+        elif direction.lower() not in DIRECTIONS:
+            raise ValueError("The direction must be 'left' or 'right'")
+        elif not isinstance(board_y_size, int):
+            raise TypeError("The board_y_size must be an integer")
+        elif board_y_size < 1:
+            raise ValueError("The board_y_size must be a positive integer")
+        # We convert the direction to lower case to avoid problems with upper
+        # case letters
+        direction = direction.lower()
+        # The (0, 0) position of the chef is the top left corner of the
+        # sprite. We can move the chef to the right if the rightmost
+        # x-coordinate of the chef is less than the board size. It will be
+        # the x-coordinate of the chef plus the width of the sprite. The
+        # width of the sprite is the 4th element of the image tuple.
+        if direction == "right" and self.x + self.image[3] < board_x_size:
+            self.x += 1
+        # We can move the chef to the left if its x-coordinate is > 0
+        elif direction == "left" and self.x > 0:
+            self.x -= 1
+        if direction == "down" and self.y + self.image[4] < board_y_size:
+            self.y += 1
+        # We can move the chef to the left if its x-coordinate is > 0
+        elif direction == "up" and self.y > 0:
+            self.y -= 1
+
+        #Until here, we've done the exercise 2
