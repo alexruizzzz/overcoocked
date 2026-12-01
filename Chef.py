@@ -1,6 +1,15 @@
 import random
-import Pyxel
+import pyxel
+# Importamos la matriz del mapa, el tamaño de cada casilla (16x16)
+# y el desplazamiento vertical (32px) que ocupa la barra superior del temporizador
+import json
 
+with open("config.json", "r", encoding="utf-8") as f:
+    CONFIG = json.load(f)
+
+BOARD_MATRIX = CONFIG["BOARD_MATRIX"]
+TILE_SIZE = CONFIG["TILE_SIZE"]
+BOARD_OFFSET_Y = CONFIG["BOARD_OFFSET_Y"]
 
 class Chef:
     """ A first version of the Chef class for the final project. It just
@@ -78,6 +87,43 @@ class Chef:
         else:
             self.__has_dish = dish
 
+
+    def _is_walkable(self, px: int, py: int) -> bool:
+        """Comprueba si un punto concreto en píxeles (px, py) cae sobre suelo caminable '.'."""
+        # Convertimos las coordenadas de píxeles de la pantalla a columna y fila de BOARD_MATRIX.
+        # Restamos BOARD_OFFSET_Y a 'py' porque la cocina empieza a dibujarse en y = 32, no en y = 0.
+        col = px // TILE_SIZE
+        row = (py - BOARD_OFFSET_Y) // TILE_SIZE
+
+        # Si el punto se sale de los límites de la matriz, no se puede caminar por ahí
+        if row < 0 or row >= len(BOARD_MATRIX) or col < 0 or col >= len(BOARD_MATRIX[0]):
+            return False
+
+        # Devuelve True solo si la casilla es suelo libre ("."); cualquier encimera o pared da False
+        return BOARD_MATRIX[row][col] == "."
+
+    def _can_move_to(self, x: int, y: int, margin: int = 2) -> bool:
+        """Comprueba si el chef cabe en la posición (x, y) revisando las 4 esquinas de su hitbox."""
+        # Sacamos el ancho y alto del sprite del chef (16x16) de su tupla de imagen
+        w = self.image[3]
+        h = self.image[4]
+
+        # Calculamos los 4 bordes de la hitbox.
+        # Usamos 'margin' para encoger un poco la caja de colisión y que el chef no se atasque
+        # con los bordes al pasar rozando una encimera.
+        left   = x + margin
+        right  = x + w - 1 - margin
+        top    = y + margin
+        bottom = y + h - 1 - margin
+
+        # Solo puede moverse si las 4 esquinas de su cuerpo caen en casillas caminables
+        return (
+            self._is_walkable(left, top) and
+            self._is_walkable(right, top) and
+            self._is_walkable(left, bottom) and
+            self._is_walkable(right, bottom)
+        )
+
     def move(self, direction: str, board_x_size: int, board_y_size: int):
         """
         This is an example of how to move the chef horizontally. No obstacles
@@ -86,10 +132,8 @@ class Chef:
         :param board_x_size: the horizontal size of the board, to check the
          limits
         """
-        #For the exercise 2 we have to set the new movements up and down. Also, we have to set the errors of the 
-        # non valid values 
+        # Validaciones de tipos y valores de los parámetros
         DIRECTIONS = ("left", "right", "up", "down")
-        # Checking the type and value of the parameters
         if not isinstance(direction, str):
             raise TypeError("The direction must be a string")
         elif not isinstance(board_x_size, int):
@@ -97,28 +141,29 @@ class Chef:
         elif board_x_size < 1:
             raise ValueError("The board_x_size must be a positive integer")
         elif direction.lower() not in DIRECTIONS:
-            raise ValueError("The direction must be 'left' or 'right'")
+            raise ValueError("The direction must be 'left', 'right', 'up' or 'down'")
         elif not isinstance(board_y_size, int):
             raise TypeError("The board_y_size must be an integer")
         elif board_y_size < 1:
             raise ValueError("The board_y_size must be a positive integer")
-        # We convert the direction to lower case to avoid problems with upper
-        # case letters
-        direction = direction.lower()
-        # The (0, 0) position of the chef is the top left corner of the
-        # sprite. We can move the chef to the right if the rightmost
-        # x-coordinate of the chef is less than the board size. It will be
-        # the x-coordinate of the chef plus the width of the sprite. The
-        # width of the sprite is the 4th element of the image tuple.
-        if direction == "right" and self.x + self.image[3] < board_x_size:
-            self.x += 1
-        # We can move the chef to the left if its x-coordinate is > 0
-        elif direction == "left" and self.x > 0:
-            self.x -= 1
-        if direction == "down" and self.y + self.image[4] < board_y_size:
-            self.y += 1
-        # We can move the chef to the left if its x-coordinate is > 0
-        elif direction == "up" and self.y > 0:
-            self.y -= 1
 
-        #Until here, we've done the exercise 2
+        direction = direction.lower()
+
+        # Guardamos la posición actual en variables temporales para probar el movimiento
+        # antes de modificar self.x y self.y de verdad
+        new_x, new_y = self.x, self.y
+
+        # Calculamos cuál sería la siguiente posición según la dirección (sin salir de la ventana)
+        if direction == "right" and self.x + self.image[3] < board_x_size:
+            new_x += 1
+        elif direction == "left" and self.x > 0:
+            new_x -= 1
+        elif direction == "down" and self.y + self.image[4] < board_y_size:
+            new_y += 1
+        elif direction == "up" and self.y > 0:
+            new_y -= 1
+
+        # Si la nueva posición no choca con ninguna encimera ni pared, aplicamos el movimiento
+        if self._can_move_to(new_x, new_y):
+            self.x = new_x
+            self.y = new_y
