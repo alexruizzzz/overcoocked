@@ -1,7 +1,10 @@
  # Importing the pyxel library
 import pyxel
+import json
 # Importing the Chef class to be able to use it in the Board class
 from chef import Chef
+from station import Station
+
 
 
 class Board:
@@ -28,25 +31,41 @@ class Board:
         self.pj1.image = (0, 0, 0, 16, 16)
         self.pj2.image = (0, 0, 16, 16, 16)
 
-        self.floor = (0, 0, 64, 16, 16)
-        self.table = (0, 16, 64, 16, 16)
-        self.wall = (0, 32, 64, 16, 16)
-        self.wall2 = (0, 48, 64, 16, 16)
-        self.bin = (0, 64, 64, 16, 16)
-        self.sink = (0, 208, 64, 16, 16)
-        self.blender = (0, 0, 80, 16, 16)
-        self.bell = (0, 80, 64, 16, 16)
-        self.knife = (0, 96, 64, 16, 16)
-        self.pan = (0, 64, 80, 16, 16)
-        self.pile_dishes = (0, 112, 64, 16, 16)
-        self.timer = (0, 0, 96, 16, 16)
-        self.tomatoe_board = (0, 128, 64, 16, 16)
-        self.potato_board = (0, 144, 64, 16, 16)
-        self.onion_board = (0, 160, 64, 16, 16)
-        self.chorizo_board = (0, 176, 64, 16, 16)
-        self.egg_board = (0, 192, 64, 16, 16)
-
         self.__frames = 0
+
+        with open("config.json", "r", encoding= "utf-8-sig") as file:
+            data = json.load(file)
+
+        self.sprites = data["TILE_SPRITES"]
+        self.base = data["TILE_BASE"]
+        self.matrix = data["BOARD_MATRIX"]
+
+        self.stations = []
+        TILE_SIZE = 16
+        SERVICE_BOARD_HEIGHT = 32
+        
+        for row in range(len(self.matrix)):
+            station_rows = []
+            self.stations.append(station_rows)
+            for col in range(len(self.matrix[row])):
+                station_type = self.matrix[row][col]
+                x = col * TILE_SIZE
+                y = SERVICE_BOARD_HEIGHT + (row * TILE_SIZE)
+                sprite = self.sprites[station_type]
+                if station_type in self.base:
+                    base_code = self.base[station_type]
+                    base_sprite = self.sprites[base_code]
+                    colkey = 11
+                else:
+                    base_sprite = None
+                    colkey = None
+                station = Station(x, y , station_type, sprite, base_sprite, colkey)
+                station_rows.append(station)
+        
+                
+
+
+
 
 
         # The board will contain a Chef in the middle of it, so one of
@@ -170,6 +189,8 @@ class Board:
 
         self.__frames += 1
 
+
+
     def draw(self):
         """This is the pyxel method that gets executed in every iteration of
         the game (every frame). You need to put here all the code to draw the
@@ -181,65 +202,20 @@ class Board:
         # The * is used to unpack the sprite tuple
 
         ##Layout
-        pyxel.blt(176, 0, *self.timer, colkey= 11)
+        pyxel.blt(176, 0, 0, 0, 96, 16, 16, colkey= 11)
         total_seconds = self.__frames // 30
         seconds = total_seconds % 60
         minutes = total_seconds // 60
         pyxel.text(155, 6, f"{minutes:02d}:{seconds:02d}", 7)
-        ##Floor drawing
-        for row in range(2, 5):
-            for col in range(12):
-                pyxel.blt(col * 16, 16 + 16*row, *self.floor)
-        for row in range(6, 9):
-            for col in range(12):
-                pyxel.blt(col * 16, 16 + 16*row, *self.floor)
-        ##Middle row
-        for row in range (5, 6):
-            for col in range(0, 12, 2):
-                pyxel.blt(col * 16, 16 + 16*row, *self.wall)
-        for row in range (5, 6):
-            for col in range(1, 12, 2):
-                pyxel.blt(col * 16, 16 + 16*row, *self.table)
-        for row in range (5, 6):
-            for col in range(6, 7):
-                pyxel.blt(col * 16, 16 + 16*row, *self.bin, colkey=11)
-        for row in range (5, 6):
-            for col in range(11, 12):
-                pyxel.blt(col * 16, 16 + 16*row, *self.sink)
-        ##Up row
-        pyxel.blt(0, 32, *self.onion_board)
-        pyxel.blt(16, 32, *self.egg_board)
-        pyxel.blt(32, 32, *self.chorizo_board)      
-        pyxel.blt(64, 32, *self.knife)
-        pyxel.blt(96, 32, *self.blender)
-        pyxel.blt(176, 32, *self.bell)
-        for row in range (1, 2):
-            for col in range(3, 11):
-                pyxel.blt(col * 16, 16 + 16*row, *self.table)
-        pyxel.blt(0, 32, *self.onion_board)
-        pyxel.blt(16, 32, *self.egg_board)
-        pyxel.blt(32, 32, *self.chorizo_board)      
-        pyxel.blt(64, 32, *self.knife)
-        pyxel.blt(96, 32, *self.blender, colkey=11)
-        pyxel.blt(176, 32, *self.bell)        
-        #Lower row
-        for row in range  (9, 10):
-            for col in range(2, 5):
-                pyxel.blt(col * 16, 16 + 16*row, *self.table)
-        for row in range  (9, 10):
-            for col in range(6, 12):
-                pyxel.blt(col * 16, 16 + 16*row, *self.table)
-        pyxel.blt(0, 160, *self.tomatoe_board)
-        pyxel.blt(16, 160, *self.potato_board)
-        pyxel.blt(80, 160, *self.knife)
-        pyxel.blt(112, 160, *self.pan, colkey=11)
-        pyxel.blt(144, 160, *self.pile_dishes)
+
+        ##Kitchen
+        for row in self.stations:
+            for station in row:
+                station.draw()
 
 
         pyxel.blt(self.pj1.x, self.pj1.y, *self.pj1.image, colkey=11)
         pyxel.blt(self.pj2.x, self.pj2.y, *self.pj2.image, colkey=11)
-        
-
 
         pyxel.blt(self.pj1.x, self.pj1.y, *self.pj1.image, colkey=11)
         pyxel.blt(self.pj2.x, self.pj2.y, *self.pj2.image, colkey=11)
