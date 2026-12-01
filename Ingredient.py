@@ -26,11 +26,15 @@ class Ingredient:
     def image(self) -> tuple:
         # We use a dictionary to map the name of the ingredient to its image.
         IMAGES_RAW = {
-            "chorizo": (0, 48, 16, 16, 16),
-            "potato": (0, 16, 16, 16, 16),
-            "onion": (0, 32, 16, 16, 16),
-            "tomato": (0, 0, 16, 16, 16),
-            "eggs": (0, 64, 16, 16, 16),
+            "chorizo": (0, 48, 32, 16, 16),
+            "potato": (0, 16, 32, 16, 16),
+            "onion": (0, 32, 32, 16, 16),
+            "tomato": (0, 0, 32, 16, 16),
+            "eggs": (0, 64, 32, 16, 16),
+            "chopped_tomato": (0, 80, 32, 16, 16),
+            "chopped_egg": (0, 96, 32, 16, 16),
+            "chopped_onion": (0, 112, 32, 16, 16),
+            "chopped_chorizo": (0, 132, 32, 16, 16),
         }
         return IMAGES_RAW[self.name]
 
@@ -70,3 +74,6 @@ class Dish:
         elif ingredient not in ingredientes:
             raise ValueError(f"The ingredient of the dish has to be from the available ingredients: {ingredientes}.")
         self.__ingredients.append(ingredient)
+
+    
+
