@@ -46,6 +46,8 @@ class Board:
         self.chorizo_board = (0, 176, 64, 16, 16)
         self.egg_board = (0, 192, 64, 16, 16)
 
+        self.__frames = 0
+
 
         # The board will contain a Chef in the middle of it, so one of
         # the attributes of the board will be a Chef object. Note that what is
@@ -166,6 +168,8 @@ class Board:
         if pyxel.btn(pyxel.KEY_E):
             pyxel.text(self.pj2.x - 4, self.pj2.y - 8, "Action", 7)
 
+        self.__frames += 1
+
     def draw(self):
         """This is the pyxel method that gets executed in every iteration of
         the game (every frame). You need to put here all the code to draw the
@@ -177,55 +181,64 @@ class Board:
         # The * is used to unpack the sprite tuple
 
         ##Layout
-        pyxel.blt(0, 0, *self.timer, colkey= 11)
+        pyxel.blt(176, 0, *self.timer, colkey= 11)
+        total_seconds = self.__frames // 30
+        seconds = total_seconds % 60
+        minutes = total_seconds // 60
+        pyxel.text(155, 6, f"{minutes:02d}:{seconds:02d}", 7)
         ##Floor drawing
-        for row in range(1, 4):
+        for row in range(2, 5):
             for col in range(12):
                 pyxel.blt(col * 16, 16 + 16*row, *self.floor)
-        for row in range(5, 8):
+        for row in range(6, 9):
             for col in range(12):
                 pyxel.blt(col * 16, 16 + 16*row, *self.floor)
         ##Middle row
-        for row in range (4, 5):
+        for row in range (5, 6):
             for col in range(0, 12, 2):
                 pyxel.blt(col * 16, 16 + 16*row, *self.wall)
-        for row in range (4, 5):
+        for row in range (5, 6):
             for col in range(1, 12, 2):
                 pyxel.blt(col * 16, 16 + 16*row, *self.table)
-        for row in range (4, 5):
+        for row in range (5, 6):
             for col in range(6, 7):
                 pyxel.blt(col * 16, 16 + 16*row, *self.bin, colkey=11)
-        for row in range (4, 5):
+        for row in range (5, 6):
             for col in range(11, 12):
                 pyxel.blt(col * 16, 16 + 16*row, *self.sink)
         ##Up row
-        pyxel.blt(0, 16, *self.onion_board)
-        pyxel.blt(16, 16, *self.egg_board)
-        pyxel.blt(32, 16, *self.chorizo_board)      
-        pyxel.blt(64, 16, *self.knife)
-        pyxel.blt(96, 16, *self.blender)
-        pyxel.blt(176, 16, *self.bell)
-        for row in range (0, 1):
+        pyxel.blt(0, 32, *self.onion_board)
+        pyxel.blt(16, 32, *self.egg_board)
+        pyxel.blt(32, 32, *self.chorizo_board)      
+        pyxel.blt(64, 32, *self.knife)
+        pyxel.blt(96, 32, *self.blender)
+        pyxel.blt(176, 32, *self.bell)
+        for row in range (1, 2):
             for col in range(3, 11):
                 pyxel.blt(col * 16, 16 + 16*row, *self.table)
-        pyxel.blt(0, 16, *self.onion_board)
-        pyxel.blt(16, 16, *self.egg_board)
-        pyxel.blt(32, 16, *self.chorizo_board)      
-        pyxel.blt(64, 16, *self.knife)
-        pyxel.blt(96, 16, *self.blender, colkey=11)
-        pyxel.blt(176, 16, *self.bell)        
+        pyxel.blt(0, 32, *self.onion_board)
+        pyxel.blt(16, 32, *self.egg_board)
+        pyxel.blt(32, 32, *self.chorizo_board)      
+        pyxel.blt(64, 32, *self.knife)
+        pyxel.blt(96, 32, *self.blender, colkey=11)
+        pyxel.blt(176, 32, *self.bell)        
         #Lower row
-        for row in range  (8, 9):
+        for row in range  (9, 10):
             for col in range(2, 5):
                 pyxel.blt(col * 16, 16 + 16*row, *self.table)
-        for row in range  (8, 9):
+        for row in range  (9, 10):
             for col in range(6, 12):
                 pyxel.blt(col * 16, 16 + 16*row, *self.table)
-        pyxel.blt(0, 144, *self.tomatoe_board)
-        pyxel.blt(16, 144, *self.potato_board)
-        pyxel.blt(80, 144, *self.knife)
-        pyxel.blt(112, 144, *self.pan, colkey=11)
-        pyxel.blt(144, 144, *self.pile_dishes)
+        pyxel.blt(0, 160, *self.tomatoe_board)
+        pyxel.blt(16, 160, *self.potato_board)
+        pyxel.blt(80, 160, *self.knife)
+        pyxel.blt(112, 160, *self.pan, colkey=11)
+        pyxel.blt(144, 160, *self.pile_dishes)
+
+
+        pyxel.blt(self.pj1.x, self.pj1.y, *self.pj1.image, colkey=11)
+        pyxel.blt(self.pj2.x, self.pj2.y, *self.pj2.image, colkey=11)
+        
 
 
         pyxel.blt(self.pj1.x, self.pj1.y, *self.pj1.image, colkey=11)
