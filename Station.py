@@ -1,9 +1,9 @@
 
 import pyxel
-
+from chef import Chef
 
 class Station:
-    def __init__(self, station_x: int, station_y: int, station_type: str, sprite: list, base_sprite: list|None, colkey: int|None ):
+    def __init__(self, station_x: int, station_y: int, station_type: str, sprite: list, base_sprite: list|None, colkey: int|None, item: bool):
         """
         
         """
@@ -14,7 +14,8 @@ class Station:
         self.sprite = sprite
         self.base_sprite = base_sprite
         self.colkey = colkey
-        
+        self.item = item
+
     @property
     def station_x(self) -> int:
         return self.__station_x
@@ -80,6 +81,16 @@ class Station:
         else:
             self.__colkey = colkey
 
+    @property
+    def item(self) -> bool:
+        return self.__item
+    @item.setter
+    def item(self, item: bool):
+        if not isinstance(item, bool):
+            raise TypeError("item must be a bool")
+        else:
+            self.__item = item
+
 
     def draw(self):
         if self.__base_sprite is not None:
@@ -88,3 +99,22 @@ class Station:
             pyxel.blt(self.station_x, self.station_y, *self.__sprite, colkey=self.__colkey)
         else:
             pyxel.blt(self.station_x, self.station_y, *self.__sprite)
+        if self.item == True and self.station_type != "PL":
+            pyxel.blt(self.station_x, self.station_y, *(0, 0, 48, 16, 16), colkey = 11)
+
+    def interaction(self, chef):
+        """
+        This method will be used to place and pick items from tables
+        """
+
+        if self.station_type in ("T", "PS") and chef.has_dish == True and self.item == False:
+            self.item = True
+            chef.has_dish = False
+        elif self.station_type in ("T", "PS") and chef.has_dish == False and self.item == True:
+            self.item = False
+            chef.has_dish = True
+        elif self.station_type == "PL":
+            chef.has_dish = True
+
+        if self.station_type == "PL":
+            self.item = True
