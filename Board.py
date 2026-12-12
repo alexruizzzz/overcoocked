@@ -25,8 +25,8 @@ class Board:
         CHEF2_STARTING_X = 88
         CHEF2_STARTING_Y = 112
 
-        self.pj1 = Chef(CHEF1_STARTING_X, CHEF1_STARTING_Y)
-        self.pj2 = Chef(CHEF2_STARTING_X, CHEF2_STARTING_Y)
+        self.pj1 = Chef(CHEF1_STARTING_X, CHEF1_STARTING_Y, False, "down")
+        self.pj2 = Chef(CHEF2_STARTING_X, CHEF2_STARTING_Y, False, "down")
         
         self.pj1.image = (0, 0, 0, 16, 16)
         self.pj2.image = (0, 0, 16, 16, 16)
@@ -59,7 +59,7 @@ class Board:
                 else:
                     base_sprite = None
                     colkey = None
-                station = Station(x, y , station_type, sprite, base_sprite, colkey)
+                station = Station(x, y , station_type, sprite, base_sprite, colkey, False) 
                 station_rows.append(station)
         
                 
@@ -138,9 +138,11 @@ class Board:
         elif pyxel.btn(pyxel.KEY_UP):
             self.pj1.move("up", self.width, self.height)
             self.pj1.image = (0, 64, 0, 16, 16)
+            self.pj1.looking = "up"
         elif pyxel.btn(pyxel.KEY_DOWN):
             self.pj1.move("down", self.width, self.height)
             self.pj1.image = (0, 0, 0, 16, 16)
+            self.pj1.looking = "down"
         elif pyxel.btn(pyxel.KEY_RIGHT):
             self.pj1.move("right", self.width, self.height)
             self.pj1.image = (0, 32, 0, 16, 16)
@@ -167,25 +169,35 @@ class Board:
         elif pyxel.btn(pyxel.KEY_W):
             self.pj2.move("up", self.width, self.height)
             self.pj2.image = (0, 64, 16, 16, 16)
+            self.pj2.looking = "up"
         elif pyxel.btn(pyxel.KEY_S):
             self.pj2.move("down", self.width, self.height)
             self.pj2.image = (0, 0, 16, 16, 16)
+            self.pj2.looking = "down"
         elif pyxel.btn(pyxel.KEY_A):
             self.pj2.move("left", self.width, self.height)
-            self.pj2.image = (0, 96, 16, 16, 16)
+            self.pj2.image = (0, 96, 16, 16, 16)    
         elif pyxel.btn(pyxel.KEY_D):
             self.pj2.move("right", self.width, self.height)
             self.pj2.image = (0, 32, 16, 16, 16)
+
+
             
         # A text to show the position of the chef, parameters of
         # pyxel.text are (x, y, text, color)
         #pyxel.text(10, 10, f"({self.chef.x}, {self.chef.y})", 7)
         ##Actions
-        if pyxel.btn(pyxel.KEY_CTRL):
-            pyxel.text(self.pj1.x - 4, self.pj1.y-8, "Action", 7)
+        if pyxel.btnp(pyxel.KEY_CTRL):
+            pyxel.text(self.pj1.x - 4, self.pj1.y-8, "!", 7)
+            station = self.target_station(self.pj1)
+            if station != None:
+                station.interaction(self.pj1)
 
-        if pyxel.btn(pyxel.KEY_E):
-            pyxel.text(self.pj2.x - 4, self.pj2.y - 8, "Action", 7)
+        if pyxel.btnp(pyxel.KEY_E):
+            pyxel.text(self.pj2.x - 4, self.pj2.y - 8, "!", 7)
+            station = self.target_station(self.pj2)
+            if station != None:
+                station.interaction(self.pj2)
 
         self.__frames += 1
 
@@ -217,5 +229,28 @@ class Board:
         pyxel.blt(self.pj1.x, self.pj1.y, *self.pj1.image, colkey=11)
         pyxel.blt(self.pj2.x, self.pj2.y, *self.pj2.image, colkey=11)
 
-        pyxel.blt(self.pj1.x, self.pj1.y, *self.pj1.image, colkey=11)
-        pyxel.blt(self.pj2.x, self.pj2.y, *self.pj2.image, colkey=11)
+
+        #CARRYING DISHES
+        if self.pj1.has_dish == True:
+            pyxel.blt(self.pj1.x, self.pj1.y - 6, *(0, 0, 48, 16, 16), colkey= 11) 
+        if self.pj2.has_dish == True:
+            pyxel.blt(self.pj2.x, self.pj2.y - 6, *(0, 0, 48, 16, 16), colkey= 11)   
+
+    def target_station(self, chef):
+        """
+        This method will be used to set the station the chef is lloking at
+        """
+        target_x = chef.x + 8
+        target_y = chef.y + 8
+
+        if chef.looking == "up":
+            target_y -= 16
+        else:
+            target_y += 16
+
+        col = target_x // 16
+        row = (target_y - 32)//16
+        if 0 <= row < len(self.stations) and 0 <= col < len(self.stations[0]):
+            return self.stations[row][col]
+        else: 
+            return None
