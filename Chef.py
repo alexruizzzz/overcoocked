@@ -14,14 +14,16 @@ BOARD_OFFSET_Y = CONFIG["BOARD_OFFSET_Y"]
 class Chef:
     """ A first version of the Chef class for the final project. It just
     contains properties and setters. It may or not have a dish """
-    def __init__(self, x: int, y: int, image: tuple = (0, 0, 0, 16, 16)):
+    def __init__(self, x: int, y: int, has_dish: bool, looking: str, image: tuple = (0, 0, 0, 16, 16)):
         """ Init method of the class
         :param x: the x of the chef
         :param y: the y of the chef
         """
         self.x = x
         self.y = y
+        self.has_dish = has_dish
         self.image = image
+        self.looking = looking
 
 
         # The initial sprite will be always the same, so no parameter is needed
@@ -31,12 +33,6 @@ class Chef:
         # vertical_size)
         # It would be a good idea to make the sprite read-only, we will see how
         # to do it in next lectures
-        value = random.randint(0, 1)
-        if value == 1:
-            self.has_dish = True
-        else:
-            self.has_dish = False
-
     @property
     def x(self) -> int:
         return self.__x
@@ -52,6 +48,10 @@ class Chef:
     @property
     def has_dish(self) -> bool:
         return self.__has_dish
+
+    @property
+    def looking(self) -> str:
+        return self.__looking
 
     @x.setter
     def x(self, x: int):
@@ -86,6 +86,16 @@ class Chef:
             raise TypeError("The has_dish attribute must be bool")
         else:
             self.__has_dish = dish
+
+    @looking.setter
+    def looking(self, looking: str):
+        chef_look = ["down", "up"]
+        if not isinstance(looking, str):
+            raise TypeError("looking must be a str")
+        elif looking not in chef_look:
+            raise ValueError("looking must be inside chef_look")
+        else:
+            self.__looking = looking
 
 
     def _is_walkable(self, px: int, py: int) -> bool:
