@@ -2,6 +2,7 @@ import pyxel
 import json
 from Chef import Chef
 from Station import Station
+from Order import Order
 with open("config.json", "r", encoding="utf-8-sig") as file:
     data = json.load(file)
 
@@ -28,7 +29,16 @@ class Board:
         self.__game_over = False
 
         self.__failure_counter = 0
-        self.MAX_failures = 3
+        self.MAX_FAILURES = 3
+
+        self.__level = 1
+        self.__level_orders = 0
+        self.MAX_ORDERS = 3
+        self.orders: list[Order] = [Order()]
+        self.__order_spawn_timer = 15 * FPS
+        self.__spawn_delay = self.__order_spawn_timer
+
+        self.__score = 0
 
         # Load map layout and sprite definitions from config.json
         self.sprites = data["TILE_SPRITES"]
@@ -82,15 +92,10 @@ class Board:
         if pyxel.btn(pyxel.KEY_Q):
             pyxel.quit()
 
-        self._update_chef1_movement()
-        self._update_chef2_movement()
-        self._handle_actions()
+        ##Ending the game (stop updating)
+        if self.__game_over == True:
+            return
 
-        if self.__pj1_feedback > 0:
-            self.__pj1_feedback -= 1
-        if self.__pj2_feedback > 0:
-            self.__pj2_feedback -= 1
-        
         #Clock counter
         if self.__frames > 0:
             self.__frames -=1
@@ -98,9 +103,16 @@ class Board:
             self.__frames = 0
             self.__game_over = True
 
-        ##Ending the game (stop updating)
-        if self.__game_over == True:
-            return
+        self._update_chef1_movement()
+        self._update_chef2_movement()
+        self._handle_actions()
+        self._update_orders()
+
+        if self.__pj1_feedback > 0:
+            self.__pj1_feedback -= 1
+        if self.__pj2_feedback > 0:
+            self.__pj2_feedback -= 1
+        
     
     def _update_chef1_movement(self) -> None:
         """Handles WASD movement and 4-direction orientation for Chef 1 (top kitchen)."""
@@ -186,13 +198,51 @@ class Board:
             self.__pj1_feedback = 8
             station = self.target_station(self.pj1)
             if station is not None:
-                station.interaction(self.pj1)
+                result = station.interaction(self.pj1, self.orders)
+                self._interact_serve_result(result)
 
         if pyxel.btnp(pyxel.KEY_RSHIFT):
             self.__pj2_feedback = 8
             station = self.target_station(self.pj2)
             if station is not None:
-                station.interaction(self.pj2)
+                result = station.interaction(self.pj2, self.orders)
+                self._interact_serve_result(result)
+
+    def _interact_serve_result(self, result):
+        """Update the score from correct orders delivered"""
+        if result is False:
+            self.__failure_counter += 1
+            if self.__failure_counter >= self.MAX_FAILURES:
+                self.__game_over = True
+        elif result:
+            self.__score += result
+
+    def _update_orders(self) -> None:
+        """Spawns new random orders and counts down active ones."""
+        # Create new orders when ther is no one active or if below 3 after a timer
+        # Manages the levels, once all orders on a level are fulfilled goes to the next one
+        if len(self.orders) == 0 and self.__level_orders == 0:
+            self.__level += 1
+            self.orders.append(Order())
+            self.__level_orders = self.__level - 1
+            self.__order_spawn_timer = self.__spawn_delay
+
+        # Creates the next order on a level after some time
+        elif self.__level_orders > 0 and len(self.orders) < self.MAX_ORDERS:
+            self.__order_spawn_timer -= 1
+            if self.__order_spawn_timer <= 0:
+                self.orders.append(Order())
+                self.__level_orders -= 1
+                self.__order_spawn_timer = self.__spawn_delay
+
+        # Update active orders and count a failure if any timer expires
+        for order in self.orders[:]:
+            order.update()
+            if order.order_expired():
+                self.orders.remove(order)
+                self.__failure_counter += 1
+                if self.__failure_counter >= self.MAX_FAILURES:
+                    self.__game_over = True
 
     def draw(self) -> None:
         """Renders the top HUD bar, kitchen stations, both chefs, and carried plates/ingredients."""
@@ -206,9 +256,23 @@ class Board:
         minutes = total_seconds // 60
         pyxel.text(155, 6, f"{minutes:02d}:{seconds:02d}", 7)
 
+        #Active orders
+        for i, order in enumerate(self.orders):
+            order.draw(2 + i * 34, 2)
+
         #Failure crosses
-        for i in range (self.MAX_failures):
+        for i in range (self.MAX_FAILURES):
             pyxel.blt(144+ i *16, 16, * data["FAILURE_OFF"], colkey= 11)
+        for i in range (self.__failure_counter):
+            pyxel.blt(144+ i *16, 16, * data["FAILURE_ON"], colkey= 11)
+
+        #Score points
+        pyxel.text(108, 6, "PTS", 10)
+        pyxel.text(108, 16, f"{self.__score}", 7)
+
+        #Levels
+        pyxel.text(126, 6, "LVL", 11)
+        pyxel.text(126, 16, f"{self.__level}", 7)
 
         # Draw all kitchen tiles and any plates placed on them
         for row in self.stations:
@@ -219,18 +283,30 @@ class Board:
         self._draw_chef_with_item(self.pj1, self.__pj1_feedback)
         self._draw_chef_with_item(self.pj2, self.__pj2_feedback)
 
+        if self.__game_over == True:
+            pyxel.rect(16, 32, 160, 112, 0)
+            pyxel.rectb(16, 32, 160, 112, 7)
+            title = "GAME OVER"
+            level_text = f"LEVEL REACHED: {self.__level}"
+            score_text = f"FINAL SCORE: {self.__score}"
+            prompt = "PRESS Q TO QUIT"
+            pyxel.text((self.width - len(title) * 4) // 2, 50, title, 8)
+            pyxel.text((self.width - len(level_text) * 4) // 2, 70, level_text, 11)
+            pyxel.text((self.width - len(score_text) * 4) // 2, 86, score_text, 10)
+            pyxel.text((self.width - len(prompt) * 4) // 2, 112, prompt, 7)
+
     def _draw_chef_with_item(self, chef: Chef, feedback_timer: int) -> None:
         """Draws a chef sprite, their carried dish/ingredients, and action indicator."""
         pyxel.blt(chef.x, chef.y, *chef.image, colkey=11)
         if feedback_timer > 0:
-            pyxel.text(chef.x - 4, chef.y - 8, "!", 7)
+            pyxel.text(chef.x - 2, chef.y - 4, "!", 0)
 
         if chef.dish is not None:
             if chef.dish.name == "":
                 # Draw empty plate base and stack raw or chopped ingredients on top
                 pyxel.blt(chef.x, chef.y - 6, *(0, 0, 48, 16, 16), colkey=11)
                 for idx, ingredient in enumerate(chef.dish.ingredients):
-                    pyxel.blt(chef.x, chef.y - 8 - (idx * 2), *ingredient.image, colkey=11)
+                    pyxel.blt(chef.x, chef.y - 8 - (idx * 2), *ingredient.image, colkey=11, scale = 0.65)
             else:
                 # Draw the finished or ruined plated dish sprite directly
                 pyxel.blt(chef.x, chef.y - 6, *chef.dish.image, colkey=11)
