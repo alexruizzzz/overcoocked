@@ -1,4 +1,5 @@
 from Ingredient import Ingredient
+
 class Dish:
     """Represents a plate that can be empty, hold ingredients, or hold a finished recipe."""
 
