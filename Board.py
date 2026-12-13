@@ -31,7 +31,11 @@ class Board:
         self.pj1.image = (0, 0, 0, 16, 16)
         self.pj2.image = (0, 0, 16, 16, 16)
 
-        self.__frames = 0
+        #Setting general clock times
+        FPS = 30    
+        SERVICE_SECONDS = 180
+        TOTAL_FRAMES = SERVICE_SECONDS * FPS
+        self.__frames = TOTAL_FRAMES
 
         with open("config.json", "r", encoding= "utf-8-sig") as file:
             data = json.load(file)
@@ -193,7 +197,11 @@ class Board:
             if station != None:
                 station.interaction(self.pj2)
 
-        self.__frames += 1
+        #Clock counter
+        if self.__frames > 0:
+            self.__frames -=1
+        elif self.__frames == 0:
+            self.__frames = 0
 
 
 
@@ -208,6 +216,7 @@ class Board:
         # The * is used to unpack the sprite tuple
 
         ##Layout
+        #General clock
         pyxel.blt(176, 0, 0, 0, 96, 16, 16, colkey= 11)
         total_seconds = self.__frames // 30
         seconds = total_seconds % 60
