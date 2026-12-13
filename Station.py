@@ -1,6 +1,5 @@
-
 import pyxel
-from chef import Chef
+from Chef import Chef
 
 class Station:
     def __init__(self, station_x: int, station_y: int, station_type: str, sprite: list, base_sprite: list|None, colkey: int|None, item: bool):
@@ -43,7 +42,7 @@ class Station:
     def station_type(self, station_type: str):
         station_types =          ["ON", "EG", "CH", "T", "KB", "BL", "SV",
                                 ".",  ",", "W",  "PS", "BN", "SK",
-                                "TM", "PT", "PN", "PL"]
+                                "TM", "PT", "PN", "PL", "RT"]
         if not isinstance(station_type, str):
             raise TypeError("station type must be a string")
         elif station_type not in station_types:
@@ -115,6 +114,9 @@ class Station:
             chef.has_dish = True
         elif self.station_type == "PL":
             chef.has_dish = True
+
+        if self.station_type == "PL":
+            self.item = True
 
         if self.station_type == "PL":
             self.item = True
