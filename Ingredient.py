@@ -1,5 +1,4 @@
-from Station_class import Station
-
+from Station import Station
 
 class Ingredient:
     '''Represents the name of the individual ingredient in the kitchen (ej. Lettuce, Tomatoe...)'''
@@ -74,6 +73,10 @@ class Dish:
         elif ingredient not in ingredientes:
             raise ValueError(f"The ingredient of the dish has to be from the available ingredients: {ingredientes}.")
         self.__ingredients.append(ingredient)
+
+    
+
+
 
     
 
