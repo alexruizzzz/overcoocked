@@ -1,5 +1,5 @@
 import json
-from Ingredient import Dish
+from Dish import Dish
 
 # Load board constants from config.json to handle tile-based collision checks
 with open("config.json", "r", encoding="utf-8-sig") as f:
