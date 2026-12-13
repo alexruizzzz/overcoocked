@@ -2,8 +2,8 @@
 import pyxel
 import json
 # Importing the Chef class to be able to use it in the Board class
-from chef import Chef
-from station import Station
+from Chef import Chef
+from Station import Station
 
 
 
@@ -62,12 +62,6 @@ class Board:
                 station = Station(x, y , station_type, sprite, base_sprite, colkey, False) 
                 station_rows.append(station)
         
-                
-
-
-
-
-
         # The board will contain a Chef in the middle of it, so one of
         # the attributes of the board will be a Chef object. Note that what is
         # at the middle of the board is the top left corner of the chef.
