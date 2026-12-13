@@ -1,7 +1,8 @@
 import pyxel
 from Chef import Chef
-from Ingredient import Ingredient, Dish
-
+from Ingredient import Ingredient
+from Dish import Dish
+from Order import Order
 
 class Station:
     """Represents a kitchen tile/station and handles contextual chef interactions."""
@@ -132,7 +133,7 @@ class Station:
         if self.__dish.name == "":
             pyxel.blt(self.station_x, self.station_y, *(0, 0, 48, 16, 16), colkey=11)
             for idx, ingredient in enumerate(self.__dish.ingredients):
-                pyxel.blt(self.station_x, self.station_y - (idx * 2), *ingredient.image, colkey=11)
+                pyxel.blt(self.station_x, self.station_y - (idx * 2), *ingredient.image, colkey=11, scale = 0.65)
         else:
             pyxel.blt(self.station_x, self.station_y, *self.__dish.image, colkey=11)
 
@@ -142,7 +143,7 @@ class Station:
             "gazpacho": (0, 16, 112, 16, 16),
             "ruined gazpacho": (0, 32, 112, 16, 16),
             "spanish omelette": (0, 96, 80, 16, 16),
-            "broken eggs with chorizo": (0, 96, 80, 16, 16),
+            "broken eggs with chorizo": (0, 48, 48, 16, 16),
             "ruined broken eggs with chorizo": (0, 112, 80, 16, 16),
             "ruined spanish omelette": (0, 128, 80, 16, 16),
         }
@@ -150,7 +151,7 @@ class Station:
             sprite = appliance_sprites[self.__appliance_dish.name]
             pyxel.blt(self.station_x, self.station_y, *sprite, colkey=11)
 
-    def interaction(self, chef: Chef) -> None:
+    def interaction(self, chef: Chef, orders: list = None) -> None:
         """Dispatches contextual interaction depending on the station type and chef state."""
         crate_stations = ("ON", "EG", "CH", "TM", "PT")
         counter_stations = ("T", "PS", "RT")
@@ -164,7 +165,7 @@ class Station:
         elif self.__station_type == "BN":
             self._interact_trash(chef)
         elif self.__station_type == "SV":
-            self._interact_serve(chef)
+            return self.interact_serve(chef, orders)
         elif self.__station_type == "KB":
             self._interact_cutting_board(chef)
         elif self.__station_type in ("BL", "PN"):
@@ -209,11 +210,20 @@ class Station:
         if chef.dish is not None and not chef.dish.is_empty():
             chef.dish.clear()
 
-    def _interact_serve(self, chef: Chef) -> None:
-        """Allows Chef 1 to deliver a non-empty plate at the serving counter."""
+    def interact_serve(self, chef: Chef, orders: list = None):
+        """Makes chef 1 interact wihth the serving counter and chek if its an order"""
         if chef.chef_id == 1 and chef.dish is not None and not chef.dish.is_empty():
-            # Order validation and score updates will be connected here in the orders sprint
+            result = False
+            if orders is not None:
+                for order in orders:
+                    if order.random_recipe == chef.dish.name:
+                        result = order.points
+                        orders.remove(order)
+                        correct_order = True
+                        break
             chef.dish = None
+            return result
+        return None
 
     def _interact_cutting_board(self, chef: Chef) -> None:
         """Chops all choppable ingredients on the chef's plate when facing a cutting board."""
