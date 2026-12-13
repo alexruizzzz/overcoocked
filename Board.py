@@ -2,7 +2,8 @@ import pyxel
 import json
 from Chef import Chef
 from Station import Station
-
+with open("config.json", "r", encoding="utf-8-sig") as file:
+    data = json.load(file)
 
 class Board:
     """Manages the game loop, kitchen stations, player controls, and screen rendering."""
@@ -16,14 +17,20 @@ class Board:
         self.pj1 = Chef(88, 48, 1, "down", (0, 0, 0, 16, 16))
         self.pj2 = Chef(88, 112, 2, "down", (0, 0, 16, 16, 16))
 
-        self.__frames = 0
         self.__pj1_feedback = 0
         self.__pj2_feedback = 0
 
-        # Load map layout and sprite definitions from config.json
-        with open("config.json", "r", encoding="utf-8-sig") as file:
-            data = json.load(file)
+        FPS = 30    
+        SERVICE_SECONDS = 180
+        TOTAL_FRAMES = SERVICE_SECONDS * FPS
+        self.__frames = TOTAL_FRAMES
 
+        self.__game_over = False
+
+        self.__failure_counter = 0
+        self.MAX_failures = 3
+
+        # Load map layout and sprite definitions from config.json
         self.sprites = data["TILE_SPRITES"]
         self.base = data["TILE_BASE"]
         self.matrix = data["BOARD_MATRIX"]
@@ -83,8 +90,18 @@ class Board:
             self.__pj1_feedback -= 1
         if self.__pj2_feedback > 0:
             self.__pj2_feedback -= 1
-        self.__frames += 1
+        
+        #Clock counter
+        if self.__frames > 0:
+            self.__frames -=1
+        else:
+            self.__frames = 0
+            self.__game_over = True
 
+        ##Ending the game (stop updating)
+        if self.__game_over == True:
+            return
+    
     def _update_chef1_movement(self) -> None:
         """Handles WASD movement and 4-direction orientation for Chef 1 (top kitchen)."""
         if pyxel.btn(pyxel.KEY_A) and pyxel.btn(pyxel.KEY_S):
@@ -182,11 +199,16 @@ class Board:
         pyxel.cls(0)
 
         # Top scoreboard timer display
-        pyxel.blt(176, 0, 0, 0, 96, 16, 16, colkey=11)
+        #General clock
+        pyxel.blt(176, 0, 0, 0, 96, 16, 16, colkey= 11)
         total_seconds = self.__frames // 30
-        minutes = total_seconds // 60
         seconds = total_seconds % 60
+        minutes = total_seconds // 60
         pyxel.text(155, 6, f"{minutes:02d}:{seconds:02d}", 7)
+
+        #Failure crosses
+        for i in range (self.MAX_failures):
+            pyxel.blt(144+ i *16, 16, * data["FAILURE_OFF"], colkey= 11)
 
         # Draw all kitchen tiles and any plates placed on them
         for row in self.stations:
