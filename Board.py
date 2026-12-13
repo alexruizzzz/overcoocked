@@ -49,6 +49,8 @@ class Board:
         # Initialize Pyxel window, load sprite bank, and start the game loop
         pyxel.init(self.width, self.height, title="Service Rush", display_scale=4)
         pyxel.load("assets/proyecto_final_sprites.pyxres")
+        pyxel.sounds[0].pcm("assets/soundtrack.ogg")
+        pyxel.play(0, 0, loop=True)
         pyxel.run(self.update, self.draw)
 
     @property
@@ -94,6 +96,7 @@ class Board:
 
         ##Ending the game (stop updating)
         if self.__game_over == True:
+            pyxel.stop()
             return
 
         #Clock counter
