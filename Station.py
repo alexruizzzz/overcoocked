@@ -2,6 +2,7 @@ import pyxel
 from Chef import Chef
 from Ingredient import Ingredient, Dish
 
+
 class Station:
     """Represents a kitchen tile/station and handles contextual chef interactions."""
 
@@ -253,6 +254,3 @@ class Station:
             return "ruined broken eggs with chorizo" if has_chorizo else "ruined spanish omelette"
 
         return "ruined gazpacho"
-
-        if self.station_type == "PL":
-            self.item = True
