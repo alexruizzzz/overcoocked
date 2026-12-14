@@ -1,3 +1,5 @@
+import json
+import pyxel
 from Ingredient import Ingredient
 
 class Dish:
@@ -7,6 +9,10 @@ class Dish:
         # Empty string "" means an empty plate or an unplated mix of ingredients
         self.name = name
         self.__ingredients: list[Ingredient] = []
+
+        with open("config.json", "r", encoding="utf-8-sig") as file:
+            data = json.load(file)
+        self.__dishes = data["DISHES"]
 
     @property
     def name(self) -> str:
@@ -37,15 +43,7 @@ class Dish:
     @property
     def image(self) -> tuple:
         """Returns the sprite tuple for the plated dish or empty plate."""
-        dish_sprites = {
-            "": (0, 0, 48, 16, 16),
-            "gazpacho": (0, 16, 48, 16, 16),
-            "spanish omelette": (0, 32, 48, 16, 16),
-            "broken eggs with chorizo": (0, 48, 48, 16, 16),
-            "ruined gazpacho": (0, 64, 48, 16, 16),
-            "ruined spanish omelette": (0, 80, 48, 16, 16),
-            "ruined broken eggs with chorizo": (0, 80, 48, 16, 16),
-        }
+        dish_sprites = self.__dishes
         return dish_sprites[self.__name]
 
     def is_empty(self) -> bool:
@@ -66,6 +64,7 @@ class Dish:
         for ingredient in self.__ingredients:
             if ingredient.is_choppable():
                 ingredient.chop()
+                pyxel.play(1, 1)
                 chopped_any = True
         return chopped_any
 
