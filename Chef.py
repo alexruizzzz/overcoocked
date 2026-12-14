@@ -1,15 +1,6 @@
 import json
 from Dish import Dish
 
-# Load board constants from config.json to handle tile-based collision checks
-with open("config.json", "r", encoding="utf-8-sig") as f:
-    CONFIG = json.load(f)
-
-BOARD_MATRIX = CONFIG["BOARD_MATRIX"]
-TILE_SIZE = CONFIG["TILE_SIZE"]
-BOARD_OFFSET_Y = CONFIG["BOARD_OFFSET_Y"]
-
-
 class Chef:
     """Represents a chef controlled by a player, including position, facing direction, and held dish."""
 
@@ -21,6 +12,14 @@ class Chef:
         self.dish = None
         self.image = image
         self.looking = looking
+
+        # Load board constants from config.json to handle tile-based collision checks
+        with open("config.json", "r", encoding="utf-8-sig") as f:
+            data = json.load(f)
+
+        self.__board_matrix = data["BOARD_MATRIX"]
+        self.__tile_size = data["TILE_SIZE"]
+        self.__board_offset_y = data["BOARD_OFFSET_Y"]
 
     @property
     def x(self) -> int:
@@ -97,11 +96,11 @@ class Chef:
 
     def _is_walkable(self, px: int, py: int) -> bool:
         """Checks whether a pixel coordinate (px, py) falls on a walkable floor tile '.'."""
-        col = px // TILE_SIZE
-        row = (py - BOARD_OFFSET_Y) // TILE_SIZE
-        if row < 0 or row >= len(BOARD_MATRIX) or col < 0 or col >= len(BOARD_MATRIX[0]):
+        col = px // self.__tile_size
+        row = (py - self.__board_offset_y) // self.__tile_size
+        if row < 0 or row >= len(self.__board_matrix) or col < 0 or col >= len(self.__board_matrix[0]):
             return False
-        return BOARD_MATRIX[row][col] == "."
+        return self.__board_matrix[row][col] == "."
 
     def _can_move_to(self, x: int, y: int, margin: int = 2) -> bool:
         """Checks if the 4 corners of the chef hitbox fit inside walkable floor tiles."""
