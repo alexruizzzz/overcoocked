@@ -5,7 +5,13 @@ class Chef:
     """Represents a chef controlled by a player, including position, facing direction, and held dish."""
 
     def __init__(self, x: int, y: int, chef_id: int, looking: str, image: tuple = (0, 0, 0, 16, 16)) -> None:
-        # Initialize chef coordinates, player ID (1 or 2), facing direction, and sprite
+        """
+        :param x: The x coordinate of the chef
+        :param y: The y coordinate of the chef
+        :param chef_id: Either chef1 or chef2
+        :param looking: The direction the chef is looking
+        :param image: The sprite of the chef
+        """
         self.x = x
         self.y = y
         self.chef_id = chef_id
