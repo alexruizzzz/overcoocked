@@ -6,10 +6,13 @@ class Dish:
     """Represents a plate that can be empty, hold ingredients, or hold a finished recipe."""
 
     def __init__(self, name: str = "") -> None:
-        # Empty string "" means an empty plate or an unplated mix of ingredients
+        """
+        :param name: The name of the dish, "", represents an empty dish
+        """
         self.name = name
-        self.__ingredients: list[Ingredient] = []
+        self.__ingredients: list[Ingredient] = [] #Create a list with the ingredients in a dish
 
+        #Load dishes constants from config.json
         with open("config.json", "r", encoding="utf-8-sig") as file:
             data = json.load(file)
         self.__dishes = data["DISHES"]
@@ -64,7 +67,7 @@ class Dish:
         for ingredient in self.__ingredients:
             if ingredient.is_choppable():
                 ingredient.chop()
-                pyxel.play(1, 1)
+                pyxel.play(1, 1) # Plays chopping sound
                 chopped_any = True
         return chopped_any
 
@@ -74,7 +77,7 @@ class Dish:
             raise TypeError("Target must be a Dish instance")
         for ingredient in self.__ingredients:
             other_dish.add_ingredient(ingredient)
-        # Clear the chef's plate while keeping the merged ingredients on the table's plate
+        # Clear the chef's plate while keeping the ingredients on the table's plate
         self.clear()
 
     def copy_from(self, other_dish: "Dish") -> None:
