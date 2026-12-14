@@ -143,7 +143,7 @@ class Station:
             "gazpacho": (0, 16, 112, 16, 16),
             "ruined gazpacho": (0, 32, 112, 16, 16),
             "spanish omelette": (0, 96, 80, 16, 16),
-            "broken eggs with chorizo": (0, 48, 48, 16, 16),
+            "broken eggs with chorizo": (0, 112, 80, 16, 16),
             "ruined broken eggs with chorizo": (0, 112, 80, 16, 16),
             "ruined spanish omelette": (0, 128, 80, 16, 16),
         }
