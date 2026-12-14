@@ -3,11 +3,6 @@ import json
 from Chef import Chef
 from Station import Station
 from Order import Order
-with open("config.json", "r", encoding="utf-8-sig") as file:
-    data = json.load(file)
-FPS = 30    
-SERVICE_SECONDS = 180
-TOTAL_FRAMES = SERVICE_SECONDS * FPS
 
 class Board:
     """Manages the game loop, kitchen stations, player controls, and screen rendering."""
@@ -18,12 +13,15 @@ class Board:
         self.height = height
 
         # Chef 1 starts in the top kitchen (rows 1-3); Chef 2 in the bottom kitchen (rows 5-7)
-        self.pj1 = Chef(88, 48, 1, "down", (0, 0, 0, 16, 16))
-        self.pj2 = Chef(88, 112, 2, "down", (0, 0, 16, 16, 16))
+        self.__pj1 = Chef(88, 48, 1, "down", (0, 0, 0, 16, 16))
+        self.__pj2 = Chef(88, 112, 2, "down", (0, 0, 16, 16, 16))
 
         self.__pj1_feedback = 0
         self.__pj2_feedback = 0
 
+        self.__fps = FPS = 30    
+        SERVICE_SECONDS = 180
+        self.__total_frames = TOTAL_FRAMES = SERVICE_SECONDS * FPS
         self.__frames = TOTAL_FRAMES
 
         self.__game_over = False
@@ -34,20 +32,30 @@ class Board:
 
         self.__level = 1
         self.MAX_ORDERS = 3
+        self.orders: list[Order] = []
         self._new_level_orders()
 
         self.__score = 0
 
         # Load map layout and sprite definitions from config.json
-        self.sprites = data["TILE_SPRITES"]
-        self.base = data["TILE_BASE"]
-        self.matrix = data["BOARD_MATRIX"]
-        self.stations = self._build_stations(data["TILE_SIZE"], data["BOARD_OFFSET_Y"])
+        with open("config.json", "r", encoding="utf-8-sig") as file:
+            data = json.load(file)
+        self.__sprites = data["TILE_SPRITES"]
+        self.__base = data["TILE_BASE"]
+        self.__matrix = data["BOARD_MATRIX"]
+        self.__stations = self._build_stations(data["TILE_SIZE"], data["BOARD_OFFSET_Y"])
+        self.__failure_on = data["FAILURE_ON"]
+        self.__failure_off = data["FAILURE_OFF"]
 
         # Initialize Pyxel window, load sprite bank, and start the game loop
         pyxel.init(self.width, self.height, title="Service Rush", display_scale=4)
         pyxel.load("assets/proyecto_final_sprites.pyxres")
         pyxel.sounds[0].pcm("assets/soundtrack.ogg")
+        pyxel.sounds[1].pcm("assets/cut.ogg")
+        pyxel.sounds[2].pcm("assets/pan.ogg")
+        pyxel.sounds[3].pcm("assets/right_order.ogg")
+        pyxel.sounds[4].pcm("assets/fail.ogg")
+        pyxel.sounds[5].pcm("assets/bin.ogg")
         pyxel.play(0, 0, loop=True)
         pyxel.run(self.update, self.draw)
 
@@ -74,15 +82,15 @@ class Board:
     def _build_stations(self, tile_size: int, offset_y: int) -> list[list[Station]]:
         """Creates the 2D grid of Station objects from BOARD_MATRIX."""
         stations = []
-        for row in range(len(self.matrix)):
+        for row in range(len(self.__matrix)):
             station_row = []
-            for col in range(len(self.matrix[row])):
-                station_type = self.matrix[row][col]
+            for col in range(len(self.__matrix[row])):
+                station_type = self.__matrix[row][col]
                 x = col * tile_size
                 y = offset_y + (row * tile_size)
-                sprite = self.sprites[station_type]
-                base_sprite = self.sprites[self.base[station_type]] if station_type in self.base else None
-                colkey = 11 if station_type in self.base else None
+                sprite = self.__sprites[station_type]
+                base_sprite = self.__sprites[self.__base[station_type]] if station_type in self.__base else None
+                colkey = 11 if station_type in self.__base else None
                 station_row.append(Station(x, y, station_type, sprite, base_sprite, colkey, None))
             stations.append(station_row)
         return stations
@@ -124,104 +132,106 @@ class Board:
     def _update_chef1_movement(self) -> None:
         """Handles WASD movement and 4-direction orientation for Chef 1 (top kitchen)."""
         if pyxel.btn(pyxel.KEY_A) and pyxel.btn(pyxel.KEY_S):
-            self.pj1.move("left", self.width, self.height)
-            self.pj1.move("down", self.width, self.height)
-            self.pj1.image = (0, 112, 0, 16, 16)
-            self.pj1.looking = "down"
+            self.__pj1.move("left", self.width, self.height)
+            self.__pj1.move("down", self.width, self.height)
+            self.__pj1.image = (0, 112, 0, 16, 16)
+            self.__pj1.looking = "down"
         elif pyxel.btn(pyxel.KEY_A) and pyxel.btn(pyxel.KEY_W):
-            self.pj1.move("left", self.width, self.height)
-            self.pj1.move("up", self.width, self.height)
-            self.pj1.image = (0, 80, 0, 16, 16)
-            self.pj1.looking = "up"
+            self.__pj1.move("left", self.width, self.height)
+            self.__pj1.move("up", self.width, self.height)
+            self.__pj1.image = (0, 80, 0, 16, 16)
+            self.__pj1.looking = "up"
         elif pyxel.btn(pyxel.KEY_D) and pyxel.btn(pyxel.KEY_W):
-            self.pj1.move("right", self.width, self.height)
-            self.pj1.move("up", self.width, self.height)
-            self.pj1.image = (0, 48, 0, 16, 16)
-            self.pj1.looking = "up"
+            self.__pj1.move("right", self.width, self.height)
+            self.__pj1.move("up", self.width, self.height)
+            self.__pj1.image = (0, 48, 0, 16, 16)
+            self.__pj1.looking = "up"
         elif pyxel.btn(pyxel.KEY_D) and pyxel.btn(pyxel.KEY_S):
-            self.pj1.move("right", self.width, self.height)
-            self.pj1.move("down", self.width, self.height)
-            self.pj1.image = (0, 16, 0, 16, 16)
-            self.pj1.looking = "down"
+            self.__pj1.move("right", self.width, self.height)
+            self.__pj1.move("down", self.width, self.height)
+            self.__pj1.image = (0, 16, 0, 16, 16)
+            self.__pj1.looking = "down"
         elif pyxel.btn(pyxel.KEY_W):
-            self.pj1.move("up", self.width, self.height)
-            self.pj1.image = (0, 64, 0, 16, 16)
-            self.pj1.looking = "up"
+            self.__pj1.move("up", self.width, self.height)
+            self.__pj1.image = (0, 64, 0, 16, 16)
+            self.__pj1.looking = "up"
         elif pyxel.btn(pyxel.KEY_S):
-            self.pj1.move("down", self.width, self.height)
-            self.pj1.image = (0, 0, 0, 16, 16)
-            self.pj1.looking = "down"
+            self.__pj1.move("down", self.width, self.height)
+            self.__pj1.image = (0, 0, 0, 16, 16)
+            self.__pj1.looking = "down"
         elif pyxel.btn(pyxel.KEY_D):
-            self.pj1.move("right", self.width, self.height)
-            self.pj1.image = (0, 32, 0, 16, 16)
-            self.pj1.looking = "right"
+            self.__pj1.move("right", self.width, self.height)
+            self.__pj1.image = (0, 32, 0, 16, 16)
+            self.__pj1.looking = "right"
         elif pyxel.btn(pyxel.KEY_A):
-            self.pj1.move("left", self.width, self.height)
-            self.pj1.image = (0, 96, 0, 16, 16)
-            self.pj1.looking = "left"
+            self.__pj1.move("left", self.width, self.height)
+            self.__pj1.image = (0, 96, 0, 16, 16)
+            self.__pj1.looking = "left"
 
     def _update_chef2_movement(self) -> None:
         """Handles Arrow-key movement and 4-direction orientation for Chef 2 (bottom kitchen)."""
         if pyxel.btn(pyxel.KEY_LEFT) and pyxel.btn(pyxel.KEY_DOWN):
-            self.pj2.move("left", self.width, self.height)
-            self.pj2.move("down", self.width, self.height)
-            self.pj2.image = (0, 112, 16, 16, 16)
-            self.pj2.looking = "down"
+            self.__pj2.move("left", self.width, self.height)
+            self.__pj2.move("down", self.width, self.height)
+            self.__pj2.image = (0, 112, 16, 16, 16)
+            self.__pj2.looking = "down"
         elif pyxel.btn(pyxel.KEY_LEFT) and pyxel.btn(pyxel.KEY_UP):
-            self.pj2.move("left", self.width, self.height)
-            self.pj2.move("up", self.width, self.height)
-            self.pj2.image = (0, 80, 16, 16, 16)
-            self.pj2.looking = "up"
+            self.__pj2.move("left", self.width, self.height)
+            self.__pj2.move("up", self.width, self.height)
+            self.__pj2.image = (0, 80, 16, 16, 16)
+            self.__pj2.looking = "up"
         elif pyxel.btn(pyxel.KEY_RIGHT) and pyxel.btn(pyxel.KEY_UP):
-            self.pj2.move("right", self.width, self.height)
-            self.pj2.move("up", self.width, self.height)
-            self.pj2.image = (0, 48, 16, 16, 16)
-            self.pj2.looking = "up"
+            self.__pj2.move("right", self.width, self.height)
+            self.__pj2.move("up", self.width, self.height)
+            self.__pj2.image = (0, 48, 16, 16, 16)
+            self.__pj2.looking = "up"
         elif pyxel.btn(pyxel.KEY_RIGHT) and pyxel.btn(pyxel.KEY_DOWN):
-            self.pj2.move("right", self.width, self.height)
-            self.pj2.move("down", self.width, self.height)
-            self.pj2.image = (0, 16, 16, 16, 16)
-            self.pj2.looking = "down"
+            self.__pj2.move("right", self.width, self.height)
+            self.__pj2.move("down", self.width, self.height)
+            self.__pj2.image = (0, 16, 16, 16, 16)
+            self.__pj2.looking = "down"
         elif pyxel.btn(pyxel.KEY_UP):
-            self.pj2.move("up", self.width, self.height)
-            self.pj2.image = (0, 64, 16, 16, 16)
-            self.pj2.looking = "up"
+            self.__pj2.move("up", self.width, self.height)
+            self.__pj2.image = (0, 64, 16, 16, 16)
+            self.__pj2.looking = "up"
         elif pyxel.btn(pyxel.KEY_DOWN):
-            self.pj2.move("down", self.width, self.height)
-            self.pj2.image = (0, 0, 16, 16, 16)
-            self.pj2.looking = "down"
+            self.__pj2.move("down", self.width, self.height)
+            self.__pj2.image = (0, 0, 16, 16, 16)
+            self.__pj2.looking = "down"
         elif pyxel.btn(pyxel.KEY_RIGHT):
-            self.pj2.move("right", self.width, self.height)
-            self.pj2.image = (0, 32, 16, 16, 16)
-            self.pj2.looking = "right"
+            self.__pj2.move("right", self.width, self.height)
+            self.__pj2.image = (0, 32, 16, 16, 16)
+            self.__pj2.looking = "right"
         elif pyxel.btn(pyxel.KEY_LEFT):
-            self.pj2.move("left", self.width, self.height)
-            self.pj2.image = (0, 96, 16, 16, 16)
-            self.pj2.looking = "left"
+            self.__pj2.move("left", self.width, self.height)
+            self.__pj2.image = (0, 96, 16, 16, 16)
+            self.__pj2.looking = "left"
 
     def _handle_actions(self) -> None:
         """Triggers contextual station interactions when Left Shift (Chef 1) or Right Shift (Chef 2) is pressed."""
         if pyxel.btnp(pyxel.KEY_LSHIFT):
             self.__pj1_feedback = 8
-            station = self.target_station(self.pj1)
+            station = self.target_station(self.__pj1)
             if station is not None:
-                result = station.interaction(self.pj1, self.orders)
+                result = station.interaction(self.__pj1, self.orders)
                 self._interact_serve_result(result)
 
         if pyxel.btnp(pyxel.KEY_RSHIFT):
             self.__pj2_feedback = 8
-            station = self.target_station(self.pj2)
+            station = self.target_station(self.__pj2)
             if station is not None:
-                result = station.interaction(self.pj2, self.orders)
+                result = station.interaction(self.__pj2, self.orders)
                 self._interact_serve_result(result)
 
     def _interact_serve_result(self, result):
         """Update the score from correct orders delivered"""
         if result is False:
+            pyxel.play(1, 4)
             self.__failure_counter += 1
             if self.__failure_counter >= self.MAX_FAILURES:
                 self.__game_over = True
         elif result:
+            pyxel.play(1, 3)
             self.__score += result
 
     def _update_orders(self) -> None:
@@ -241,6 +251,7 @@ class Board:
             order.update()
             if order.order_expired():
                 self.orders.remove(order)
+                pyxel.play(1, 4)
                 self.__failure_counter += 1
                 self.__score += order.fail
                 if self.__score <0:
@@ -254,22 +265,21 @@ class Board:
 
     def _new_level_orders(self):
         total_orders = 3 + self.__level
-        self.__level_orders = total_orders - 1
-        self.__spawn_delay = TOTAL_FRAMES // total_orders
-        self.orders: list[Order] = [Order()]
-        self.__order_spawn_timer = self.__spawn_delay
+        self.__level_orders = total_orders
+        self.__spawn_delay = self.__total_frames // total_orders
+        self.__order_spawn_timer = 3 *self.__fps
 
 
     def _start_level(self):
         """Starts the next level without changing the points and failures"""
         self.__level += 1
-        self.__frames = TOTAL_FRAMES
+        self.__frames = self.__total_frames
         self.__end_service = False
 
-        self.pj1 = Chef(88, 48, 1, "down", (0, 0, 0, 16, 16))
-        self.pj2 = Chef(88, 112, 2, "down", (0, 0, 16, 16, 16))
+        self.__pj1 = Chef(88, 48, 1, "down", (0, 0, 0, 16, 16))
+        self.__pj2 = Chef(88, 112, 2, "down", (0, 0, 16, 16, 16))
 
-        for row in self.stations:
+        for row in self.__stations:
             for station in row:
                 station.dish = None
                 station.appliance_dish = None
@@ -294,9 +304,9 @@ class Board:
 
         #Failure crosses
         for i in range (self.MAX_FAILURES):
-            pyxel.blt(144+ i *16, 16, * data["FAILURE_OFF"], colkey= 11)
+            pyxel.blt(144+ i *16, 16, * self.__failure_off, colkey= 11)
         for i in range (self.__failure_counter):
-            pyxel.blt(144+ i *16, 16, * data["FAILURE_ON"], colkey= 11)
+            pyxel.blt(144+ i *16, 16, * self.__failure_on, colkey= 11)
 
         #Score points
         pyxel.text(108, 6, "PTS", 10)
@@ -307,13 +317,13 @@ class Board:
         pyxel.text(126, 16, f"{self.__level}", 7)
 
         # Draw all kitchen tiles and any plates placed on them
-        for row in self.stations:
+        for row in self.__stations:
             for station in row:
                 station.draw()
 
         # Draw both chefs and their carried items
-        self._draw_chef_with_item(self.pj1, self.__pj1_feedback)
-        self._draw_chef_with_item(self.pj2, self.__pj2_feedback)
+        self._draw_chef_with_item(self.__pj1, self.__pj1_feedback)
+        self._draw_chef_with_item(self.__pj2, self.__pj2_feedback)
 
         if self.__end_service == True:
             pyxel.rect(16, 32, 160, 112, 0)
@@ -369,8 +379,7 @@ class Board:
 
         col = target_x // 16
         row = (target_y - 32) // 16
-        if 0 <= row < len(self.stations) and 0 <= col < len(self.stations[0]):
-            return self.stations[row][col]
+        if 0 <= row < len(self.__stations) and 0 <= col < len(self.__stations[0]):
+            return self.__stations[row][col]
         return None
-
 
