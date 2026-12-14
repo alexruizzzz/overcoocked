@@ -1,5 +1,6 @@
 from Dish import Dish
 from Chef import Chef
+from Ingredient import Ingredient
 import random
 import pyxel
 
@@ -8,16 +9,26 @@ class Order:
     Represents the order of a customer with a random recipe
     """
     RECIPES = ("gazpacho", "spanish omelette", "broken eggs with chorizo")
-    RECIPE_POINTS = 100
-    def __init__(self, recipe_time: int = 50, fps: int = 30):
+    RECIPE_POINTS = {"gazpacho": 10, "spanish omelette": 12, "broken eggs with chorizo": 12}
+    RECIPE_FAILS = {"gazpacho": -5, "spanish omelette": -6, "broken eggs with chorizo": -6}
+    RECIPE_TIMES = {"gazpacho": 48, "spanish omelette": 60, "broken eggs with chorizo": 60}
+    RECIPE_INGREDIENTS = {
+        "gazpacho": ("tomato", "onion"),
+        "spanish omelette": ("potato", "onion", "eggs"),
+        "broken eggs with chorizo": ("potato", "eggs", "chorizo"),
+    }
+    def __init__(self, fps: int = 30):
         """
         
         """
         self.random_recipe = random.choice(self.RECIPES)
-        self.__max_time = recipe_time * fps
+        self.recipe_time = self.RECIPE_TIMES[self.random_recipe]
+        self.__points = self.RECIPE_POINTS[self.random_recipe]
+        self.__max_time = self.recipe_time * fps
         self.__time_left = self.__max_time
+        self.__fail = self.RECIPE_FAILS[self.random_recipe]
         self.__image = Dish(self.random_recipe).image
-        self.__points = self.RECIPE_POINTS
+        self.__ingredients = [Ingredient(name) for name in self.RECIPE_INGREDIENTS[self.random_recipe]]
 
     @property
     def random_recipe(self) -> str:
@@ -30,6 +41,18 @@ class Order:
             raise ValueError("the random recipe must be one in RECIPES")
         else:
             self.__random_recipe = random_recipe 
+
+    @property 
+    def recipe_time(self) -> int:
+        return self.__recipe_time
+    @recipe_time.setter
+    def recipe_time(self, recipe_time: int):
+        if not isinstance(recipe_time, int):
+            raise TypeError("recipe time must be an integer")
+        elif recipe_time not in self.RECIPE_TIMES.values():
+            raise ValueError("recipe time must be one in RECIPE_TIMES")
+        else:
+            self.__recipe_time = recipe_time
 
     @property
     def time_left(self) -> int:
@@ -48,8 +71,26 @@ class Order:
     def points(self, points: int):
         if not isinstance(points, int):
             raise TypeError("points must be an integer")
+        elif points not in self.RECIPE_POINTS.values():
+            raise ValueError("the points of the recipe must be one in RECIPE_POINTS")
         else:
             self.__points = points
+
+    @property
+    def fail(self) -> int:
+        return self.__fail
+    @fail.setter
+    def fail(self, fail: int):
+        if not isinstance(fail, int):
+            raise TypeError("fail points must be an integer")
+        elif fail not in self.RECIPE_FAILS.values():
+            raise ValueError("the fail points of the recipe must be one in RECIPE_FAILS")
+        else:
+            self.__fail = fail
+
+    @property
+    def ingredients(self) -> list[Ingredient]:
+        return self.__ingredients
 
     def order_expired(self) -> bool:
         """Returns true when the order time reaches 0 """
@@ -69,7 +110,14 @@ class Order:
         pyxel.rect(x, y, card_width, card_height, 1)
         pyxel.rectb(x, y, card_width, card_height, 7)
         #Recipe sprite
-        pyxel.blt(x + 8, y + 2, *self.__image, colkey = 11)
+        pyxel.blt(x + 2, y + 2, *self.__image, colkey = 11)
+        if len(self.__ingredients) == 2:
+            y_ingredients = (0, 8)  
+        else:
+            y_ingredients = (-3, 3, 9)
+        for i in range(len(self.__ingredients)):
+            pyxel.blt(x + 18, y + y_ingredients[i], *self.__ingredients[i].image, colkey=11, scale=0.5)
+       
         #Time bar with chaning colors with time
         time = self.time_left / self.__max_time
         bar_max_length = card_width - 4
