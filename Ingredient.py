@@ -1,3 +1,4 @@
+import json
 class Ingredient:
     """Represents an individual ingredient in the kitchen with its preparation state."""
 
@@ -5,6 +6,11 @@ class Ingredient:
         # Initialize ingredient name and preparation state
         self.name = name
         self.state = state
+
+        with open("config.json", "r", encoding="utf-8-sig") as file:
+            data = json.load(file)
+
+        self.__ingredients = data["INGREDIENTS"]
 
     @property
     def name(self) -> str:
@@ -45,24 +51,14 @@ class Ingredient:
     @property
     def image(self) -> tuple:
         """Returns the Pyxel sprite tuple matching the raw or chopped ingredient."""
-        images_map = {
-            "chorizo": (0, 48, 32, 16, 16),
-            "potato": (0, 16, 32, 16, 16),
-            "onion": (0, 32, 32, 16, 16),
-            "tomato": (0, 0, 32, 16, 16),
-            "eggs": (0, 64, 32, 16, 16),
-            "chopped_tomato": (0, 80, 32, 16, 16),
-            "chopped_egg": (0, 96, 32, 16, 16),
-            "chopped_onion": (0, 112, 32, 16, 16),
-            "chopped_chorizo": (0, 128, 32, 16, 16),
-            "chopped_potato": (0, 144, 32, 16, 16)
-        }
+        images_map = self.__ingredients
         # Select chopped sprite key when state is chopped
         if self.__state == "chopped":
             key = "chopped_egg" if self.__name == "eggs" else f"chopped_{self.__name}"
             if key in images_map:
                 return images_map[key]
         return images_map[self.__name]
+
 
     
 
