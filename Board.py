@@ -5,6 +5,9 @@ from Station import Station
 from Order import Order
 with open("config.json", "r", encoding="utf-8-sig") as file:
     data = json.load(file)
+FPS = 30    
+SERVICE_SECONDS = 180
+TOTAL_FRAMES = SERVICE_SECONDS * FPS
 
 class Board:
     """Manages the game loop, kitchen stations, player controls, and screen rendering."""
@@ -21,22 +24,17 @@ class Board:
         self.__pj1_feedback = 0
         self.__pj2_feedback = 0
 
-        FPS = 30    
-        SERVICE_SECONDS = 180
-        TOTAL_FRAMES = SERVICE_SECONDS * FPS
         self.__frames = TOTAL_FRAMES
 
         self.__game_over = False
+        self.__end_service = False
 
         self.__failure_counter = 0
         self.MAX_FAILURES = 3
 
         self.__level = 1
-        self.__level_orders = 0
         self.MAX_ORDERS = 3
-        self.orders: list[Order] = [Order()]
-        self.__order_spawn_timer = 15 * FPS
-        self.__spawn_delay = self.__order_spawn_timer
+        self._new_level_orders()
 
         self.__score = 0
 
@@ -99,12 +97,18 @@ class Board:
             pyxel.stop()
             return
 
+        ##End of a level and sart of the next one
+        if self.__end_service == True:
+            if pyxel.btn(pyxel.KEY_SPACE):
+                self._start_level()
+            return
+
         #Clock counter
         if self.__frames > 0:
             self.__frames -=1
         else:
             self.__frames = 0
-            self.__game_over = True
+            self.__end_service = True
 
         self._update_chef1_movement()
         self._update_chef2_movement()
@@ -223,17 +227,11 @@ class Board:
     def _update_orders(self) -> None:
         """Spawns new random orders and counts down active ones."""
         # Create new orders when ther is no one active or if below 3 after a timer
-        # Manages the levels, once all orders on a level are fulfilled goes to the next one
-        if len(self.orders) == 0 and self.__level_orders == 0:
-            self.__level += 1
-            self.orders.append(Order())
-            self.__level_orders = self.__level - 1
-            self.__order_spawn_timer = self.__spawn_delay
-
         # Creates the next order on a level after some time
-        elif self.__level_orders > 0 and len(self.orders) < self.MAX_ORDERS:
-            self.__order_spawn_timer -= 1
-            if self.__order_spawn_timer <= 0:
+        if self.__level_orders > 0:
+            if self.__order_spawn_timer > 0:
+                self.__order_spawn_timer -= 1
+            if self.__order_spawn_timer <= 0 and len(self.orders) < self.MAX_ORDERS:
                 self.orders.append(Order())
                 self.__level_orders -= 1
                 self.__order_spawn_timer = self.__spawn_delay
@@ -244,8 +242,39 @@ class Board:
             if order.order_expired():
                 self.orders.remove(order)
                 self.__failure_counter += 1
+                self.__score += order.fail
+                if self.__score <0:
+                    self.__score = 0
                 if self.__failure_counter >= self.MAX_FAILURES:
                     self.__game_over = True
+
+        # End the levl when no more orders to make
+        if self.__game_over == False and len(self.orders) == 0 and self.__level_orders == 0:
+            self.__end_service = True
+
+    def _new_level_orders(self):
+        total_orders = 3 + self.__level
+        self.__level_orders = total_orders - 1
+        self.__spawn_delay = TOTAL_FRAMES // total_orders
+        self.orders: list[Order] = [Order()]
+        self.__order_spawn_timer = self.__spawn_delay
+
+
+    def _start_level(self):
+        """Starts the next level without changing the points and failures"""
+        self.__level += 1
+        self.__frames = TOTAL_FRAMES
+        self.__end_service = False
+
+        self.pj1 = Chef(88, 48, 1, "down", (0, 0, 0, 16, 16))
+        self.pj2 = Chef(88, 112, 2, "down", (0, 0, 16, 16, 16))
+
+        for row in self.stations:
+            for station in row:
+                station.dish = None
+                station.appliance_dish = None
+
+        self._new_level_orders()
 
     def draw(self) -> None:
         """Renders the top HUD bar, kitchen stations, both chefs, and carried plates/ingredients."""
@@ -260,8 +289,8 @@ class Board:
         pyxel.text(155, 6, f"{minutes:02d}:{seconds:02d}", 7)
 
         #Active orders
-        for i, order in enumerate(self.orders):
-            order.draw(2 + i * 34, 2)
+        for i in range(len(self.orders)):
+            self.orders[i].draw(2 + i * 34, 2)
 
         #Failure crosses
         for i in range (self.MAX_FAILURES):
@@ -286,11 +315,21 @@ class Board:
         self._draw_chef_with_item(self.pj1, self.__pj1_feedback)
         self._draw_chef_with_item(self.pj2, self.__pj2_feedback)
 
+        if self.__end_service == True:
+            pyxel.rect(16, 32, 160, 112, 0)
+            pyxel.rectb(16, 32, 160, 112, 7)
+            title = f"LEVEL {self.__level} COMPLETE"
+            score_text = f"SCORE: {self.__score}"
+            prompt = "PRESS SPACE FOR NEXT LEVEL"
+            pyxel.text((self.width - len(title) * 4) // 2, 54, title, 11)
+            pyxel.text((self.width - len(score_text) * 4) // 2, 78, score_text, 10)
+            pyxel.text((self.width - len(prompt) * 4) // 2, 106, prompt, 7)
+
         if self.__game_over == True:
             pyxel.rect(16, 32, 160, 112, 0)
             pyxel.rectb(16, 32, 160, 112, 7)
             title = "GAME OVER"
-            level_text = f"LEVEL REACHED: {self.__level}"
+            level_text = f"MAX LEVEL: {self.__level}"
             score_text = f"FINAL SCORE: {self.__score}"
             prompt = "PRESS Q TO QUIT"
             pyxel.text((self.width - len(title) * 4) // 2, 50, title, 8)
@@ -308,8 +347,8 @@ class Board:
             if chef.dish.name == "":
                 # Draw empty plate base and stack raw or chopped ingredients on top
                 pyxel.blt(chef.x, chef.y - 6, *(0, 0, 48, 16, 16), colkey=11)
-                for idx, ingredient in enumerate(chef.dish.ingredients):
-                    pyxel.blt(chef.x, chef.y - 8 - (idx * 2), *ingredient.image, colkey=11, scale = 0.65)
+                for idx in range(len(chef.dish.ingredients)):
+                    pyxel.blt(chef.x, chef.y - 8 - (idx * 2), *chef.dish.ingredients[idx].image, colkey=11, scale = 0.65)
             else:
                 # Draw the finished or ruined plated dish sprite directly
                 pyxel.blt(chef.x, chef.y - 6, *chef.dish.image, colkey=11)
