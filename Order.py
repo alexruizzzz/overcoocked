@@ -7,6 +7,7 @@ class Order:
     """
     Represents the order of a customer with a random recipe
     """
+    # Stablish recipes and their points and time of order
     RECIPES = ("gazpacho", "spanish omelette", "broken eggs with chorizo")
     RECIPE_POINTS = {"gazpacho": 10, "spanish omelette": 12, "broken eggs with chorizo": 12}
     RECIPE_FAILS = {"gazpacho": -5, "spanish omelette": -6, "broken eggs with chorizo": -6}
@@ -18,16 +19,16 @@ class Order:
     }
     def __init__(self, fps: int = 30):
         """
-        
+        :param fps: fps = 30, used for time
         """
-        self.random_recipe = random.choice(self.RECIPES)
-        self.recipe_time = self.RECIPE_TIMES[self.random_recipe]
-        self.__points = self.RECIPE_POINTS[self.random_recipe]
-        self.__max_time = self.recipe_time * fps
+        self.random_recipe = random.choice(self.RECIPES) # Takes a random recipe to order
+        self.recipe_time = self.RECIPE_TIMES[self.random_recipe] # Reads the time of the recipe ordered
+        self.__points = self.RECIPE_POINTS[self.random_recipe] # Reads the points of the recipe ordered
+        self.__max_time = self.recipe_time * fps # Stablish order time
         self.__time_left = self.__max_time
-        self.__fail = self.RECIPE_FAILS[self.random_recipe]
-        self.__image = Dish(self.random_recipe).image
-        self.__ingredients = [Ingredient(name) for name in self.RECIPE_INGREDIENTS[self.random_recipe]]
+        self.__fail = self.RECIPE_FAILS[self.random_recipe] # Reads the points of a failed recipe
+        self.__image = Dish(self.random_recipe).image # The sprite of the dish ordered
+        self.__ingredients = [Ingredient(name) for name in self.RECIPE_INGREDIENTS[self.random_recipe]] # Ingredients of the dish ordered
 
     @property
     def random_recipe(self) -> str:
@@ -103,12 +104,12 @@ class Order:
             self.time_left -= 1
 
     def draw(self, x: int, y: int) -> None:
-        """Draws the order card with the sprite of the recipe to make and a time bar"""
+        """Draws the order card with the sprite of the recipe, the ingredients and a time bar"""
         card_width = 32
         card_height = 28
         pyxel.rect(x, y, card_width, card_height, 1)
         pyxel.rectb(x, y, card_width, card_height, 7)
-        #Recipe sprite
+        #Recipe sprite and ingredients
         pyxel.blt(x + 2, y + 2, *self.__image, colkey = 11)
         if len(self.__ingredients) == 2:
             y_ingredients = (0, 8)  
