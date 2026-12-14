@@ -1,8 +1,8 @@
 import pyxel
+import json
 from Chef import Chef
 from Ingredient import Ingredient
 from Dish import Dish
-from Order import Order
 
 class Station:
     """Represents a kitchen tile/station and handles contextual chef interactions."""
@@ -26,6 +26,10 @@ class Station:
         self.colkey = colkey
         self.dish = dish
         self.appliance_dish = None
+
+        with open("config.json", "r", encoding="utf-8-sig") as file:
+            data = json.load(file)
+        self.__appliance_dishes = data["APPLIANCE_DISHES"]
 
     @property
     def station_x(self) -> int:
@@ -139,14 +143,7 @@ class Station:
 
     def _draw_appliance_status(self) -> None:
         """Draws the custom sprite for processed food waiting inside the blender or frying pan."""
-        appliance_sprites = {
-            "gazpacho": (0, 16, 112, 16, 16),
-            "ruined gazpacho": (0, 32, 112, 16, 16),
-            "spanish omelette": (0, 96, 80, 16, 16),
-            "broken eggs with chorizo": (0, 112, 80, 16, 16),
-            "ruined broken eggs with chorizo": (0, 112, 80, 16, 16),
-            "ruined spanish omelette": (0, 128, 80, 16, 16),
-        }
+        appliance_sprites = self.__appliance_dishes
         if self.__appliance_dish.name in appliance_sprites:
             sprite = appliance_sprites[self.__appliance_dish.name]
             pyxel.blt(self.station_x, self.station_y, *sprite, colkey=11)
@@ -208,6 +205,7 @@ class Station:
     def _interact_trash(self, chef: Chef) -> None:
         """Empties the food from the chef's plate while keeping the empty plate in hand."""
         if chef.dish is not None and not chef.dish.is_empty():
+            pyxel.play(1, 5)
             chef.dish.clear()
 
     def interact_serve(self, chef: Chef, orders: list = None):
@@ -219,7 +217,6 @@ class Station:
                     if order.random_recipe == chef.dish.name:
                         result = order.points
                         orders.remove(order)
-                        correct_order = True
                         break
             chef.dish = None
             return result
@@ -239,6 +236,7 @@ class Station:
             # Dump ingredients into empty appliance and process recipe immediately
             recipe_name = self._evaluate_recipe(chef.dish.ingredients)
             self.__appliance_dish = Dish(recipe_name)
+            pyxel.play(1, 2)
             chef.dish.clear()
         elif chef.dish.is_empty() and self.__appliance_dish is not None:
             # Scoop processed food out of the appliance using an empty plate
