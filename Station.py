@@ -132,8 +132,8 @@ class Station:
         """Renders a plate resting on a counter, showing raw ingredients or a finished dish."""
         if self.__dish.name == "":
             pyxel.blt(self.station_x, self.station_y, *(0, 0, 48, 16, 16), colkey=11)
-            for idx, ingredient in enumerate(self.__dish.ingredients):
-                pyxel.blt(self.station_x, self.station_y - (idx * 2), *ingredient.image, colkey=11, scale = 0.65)
+            for idx in range(len(self.__dish.ingredients)):
+                pyxel.blt(self.station_x, self.station_y - (idx * 2), *self.__dish.ingredients[idx].image, colkey=11, scale = 0.65)
         else:
             pyxel.blt(self.station_x, self.station_y, *self.__dish.image, colkey=11)
 
