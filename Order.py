@@ -1,5 +1,4 @@
 from Dish import Dish
-from Chef import Chef
 from Ingredient import Ingredient
 import random
 import pyxel
