@@ -36,6 +36,7 @@ class Board:
         self._new_level_orders()
 
         self.__score = 0
+        self.__combo = 0
 
         # Load map layout and sprite definitions from config.json
         with open("config.json", "r", encoding="utf-8-sig") as file:
@@ -228,11 +229,14 @@ class Board:
         if result is False:
             pyxel.play(1, 4)
             self.__failure_counter += 1
+            self.__combo = 0
             if self.__failure_counter >= self.MAX_FAILURES:
                 self.__game_over = True
         elif result:
             pyxel.play(1, 3)
-            self.__score += result
+            self.__combo += 1
+            extra_pts = (self.__combo - 1)*2
+            self.__score += result + extra_pts
 
     def _update_orders(self) -> None:
         """Spawns new random orders and counts down active ones."""
@@ -253,6 +257,7 @@ class Board:
                 self.orders.remove(order)
                 pyxel.play(1, 4)
                 self.__failure_counter += 1
+                self.__combo = 0
                 self.__score += order.fail
                 if self.__score <0:
                     self.__score = 0
@@ -264,6 +269,7 @@ class Board:
             self.__end_service = True
 
     def _new_level_orders(self):
+        self.orders.clear()
         total_orders = 3 + self.__level
         self.__level_orders = total_orders
         self.__spawn_delay = self.__total_frames // total_orders
@@ -311,6 +317,9 @@ class Board:
         #Score points
         pyxel.text(108, 6, "PTS", 10)
         pyxel.text(108, 16, f"{self.__score}", 7)
+        if self.__combo > 1:
+            combo_points = (self.__combo - 1) *2
+            pyxel.text(108, 24, f"+{combo_points}", 11)
 
         #Levels
         pyxel.text(126, 6, "LVL", 11)
