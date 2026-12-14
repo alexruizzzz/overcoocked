@@ -3,10 +3,14 @@ class Ingredient:
     """Represents an individual ingredient in the kitchen with its preparation state."""
 
     def __init__(self, name: str, state: str = "raw") -> None:
-        # Initialize ingredient name and preparation state
+        """
+        :param name: The name of the ingredient
+        :param state: The state of the ingredient, raw, chopped or cooked
+        """
         self.name = name
         self.state = state
 
+        # Load ingredients constants from config.json
         with open("config.json", "r", encoding="utf-8-sig") as file:
             data = json.load(file)
 
@@ -58,6 +62,7 @@ class Ingredient:
             if key in images_map:
                 return images_map[key]
         return images_map[self.__name]
+
 
 
     
