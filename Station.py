@@ -5,19 +5,17 @@ from Ingredient import Ingredient
 from Dish import Dish
 
 class Station:
-    """Represents a kitchen tile/station and handles contextual chef interactions."""
+    """Represents a kitchen tile/station and handles chef interactions."""
 
-    def __init__(
-        self,
-        station_x: int,
-        station_y: int,
-        station_type: str,
-        sprite: list,
-        base_sprite,
-        colkey,
-        dish,
-    ) -> None:
-        # Store coordinates, station code, sprites, transparency key, and placed/appliance dishes
+    def __init__(self, station_x: int, station_y: int, station_type: str, sprite: list, base_sprite, colkey, dish) -> None:
+        """
+        :param station_x: The x coordinate of the station
+        :param station_y: The y coordinate of the station
+        :param sprite: The sprite of the station
+        :param base_sprite: The base sprite of the station
+        :param colkey: Colkey helps erasing the outlayer of some sprites
+        :param dish: A class Dish object
+        """
         self.station_x = station_x
         self.station_y = station_y
         self.station_type = station_type
@@ -27,9 +25,11 @@ class Station:
         self.dish = dish
         self.appliance_dish = None
 
+        # Load dishes and appliance dishes constants from config.json
         with open("config.json", "r", encoding="utf-8-sig") as file:
             data = json.load(file)
         self.__appliance_dishes = data["APPLIANCE_DISHES"]
+        self.__dishes = data["DISHES"]
 
     @property
     def station_x(self) -> int:
@@ -127,6 +127,7 @@ class Station:
         else:
             pyxel.blt(self.station_x, self.station_y, *self.__sprite)
 
+        # Don´t draw the dishes on top of the dishes tile
         if self.__dish is not None and self.__station_type != "PL":
             self._draw_dish_on_station()
         if self.__appliance_dish is not None:
@@ -135,7 +136,7 @@ class Station:
     def _draw_dish_on_station(self) -> None:
         """Renders a plate resting on a counter, showing raw ingredients or a finished dish."""
         if self.__dish.name == "":
-            pyxel.blt(self.station_x, self.station_y, *(0, 0, 48, 16, 16), colkey=11)
+            pyxel.blt(self.station_x, self.station_y, *tuple(self.__dishes[""]), colkey=11)
             for idx in range(len(self.__dish.ingredients)):
                 pyxel.blt(self.station_x, self.station_y - (idx * 2), *self.__dish.ingredients[idx].image, colkey=11, scale = 0.65)
         else:
@@ -149,7 +150,7 @@ class Station:
             pyxel.blt(self.station_x, self.station_y, *sprite, colkey=11)
 
     def interaction(self, chef: Chef, orders: list = None) -> None:
-        """Dispatches contextual interaction depending on the station type and chef state."""
+        """Works interaction depending on the station type and chef state."""
         crate_stations = ("ON", "EG", "CH", "TM", "PT")
         counter_stations = ("T", "PS", "RT")
 
@@ -205,7 +206,7 @@ class Station:
     def _interact_trash(self, chef: Chef) -> None:
         """Empties the food from the chef's plate while keeping the empty plate in hand."""
         if chef.dish is not None and not chef.dish.is_empty():
-            pyxel.play(1, 5)
+            pyxel.play(1, 5) # Plays bin sound
             chef.dish.clear()
 
     def interact_serve(self, chef: Chef, orders: list = None):
@@ -214,7 +215,7 @@ class Station:
             result = False
             if orders is not None:
                 for order in orders:
-                    if order.random_recipe == chef.dish.name:
+                    if order.random_recipe == chef.dish.name: # When a correct order is fulfilled, remove the order and add the points
                         result = order.points
                         orders.remove(order)
                         break
@@ -236,7 +237,7 @@ class Station:
             # Dump ingredients into empty appliance and process recipe immediately
             recipe_name = self._evaluate_recipe(chef.dish.ingredients)
             self.__appliance_dish = Dish(recipe_name)
-            pyxel.play(1, 2)
+            pyxel.play(1, 2) # Plays the cooking sound
             chef.dish.clear()
         elif chef.dish.is_empty() and self.__appliance_dish is not None:
             # Scoop processed food out of the appliance using an empty plate
